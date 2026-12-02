@@ -399,7 +399,7 @@ export default function DocumentTree({
       className="flex items-center gap-2 px-3 py-2 bg-columbia-50"
       style={{ paddingLeft: `${depth * 1.5 + 0.75}rem` }}
     >
-      <FolderPlus className="w-4 h-4 text-amber-500 flex-shrink-0" />
+      <FolderPlus className="w-4 h-4 text-columbia-600 flex-shrink-0" />
       <NameInput initial="" onSubmit={submitName} onCancel={() => setEditing(null)} />
     </div>
   );
@@ -494,9 +494,9 @@ export default function DocumentTree({
                 <ChevronRight className="w-4 h-4 text-slate-600 flex-shrink-0" />
               )}
               {isExpanded ? (
-                <FolderOpen className="w-4 h-4 text-amber-500 flex-shrink-0" />
+                <FolderOpen className="w-4 h-4 text-columbia-600 flex-shrink-0" />
               ) : (
-                <Folder className="w-4 h-4 text-amber-500 flex-shrink-0" />
+                <Folder className="w-4 h-4 text-columbia-600 flex-shrink-0" />
               )}
               {isRenaming ? (
                 <NameInput initial={node.name} onSubmit={submitName} onCancel={() => setEditing(null)} />
@@ -564,7 +564,7 @@ export default function DocumentTree({
             )}
           </div>
           {isExpanded && (
-            <div className="divide-y divide-slate-100">
+            <div className="divide-y divide-columbia-100">
               {editing?.mode === 'create' && editing.parent === node.path && createRow(node.path, depth + 1)}
               {node.children.map((child) => renderNode(child, depth + 1))}
             </div>
@@ -582,7 +582,7 @@ export default function DocumentTree({
   // overflow-clip, unlike overflow-hidden, still rounds the corners without becoming the
   // header's scroll container, so the sticky header pins to the sidebar's scrolling.
   return (
-    <div className="border-2 border-slate-300 rounded-lg overflow-clip shadow-sm">
+    <div className="border border-columbia-200 rounded-xl overflow-clip shadow-sm">
       {/* The header doubles as the "top level" drop target while dragging, and stays in
           view while the tree scrolls. It keeps one height either way, so nothing shifts
           under the cursor. */}
@@ -626,7 +626,7 @@ export default function DocumentTree({
           </button>
         </div>
       )}
-      <div className="divide-y divide-slate-100">
+      <div className="divide-y divide-columbia-100">
         {editing?.mode === 'create' && editing.parent === TOP_LEVEL && createRow(TOP_LEVEL, 0)}
         {tree.children.map((child) => renderNode(child, 0))}
       </div>

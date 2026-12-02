@@ -50,3 +50,43 @@ export function deselectedOf(
 ): string[] {
   return documentIds.filter((id) => !selectedIds.includes(id));
 }
+
+/** A course: a top-level folder and the IDs of every document inside it (subfolders too). */
+export interface Course {
+  name: string;
+  ids: string[];
+}
+
+/**
+ * The courses in the document list, one per top-level folder, sorted by name.
+ * Documents that sit at the top level, outside any folder, belong to no course.
+ */
+export function coursesOf(documents: readonly { id: string; filename: string }[]): Course[] {
+  const byName = new Map<string, string[]>();
+  for (const doc of documents) {
+    const slash = doc.filename.indexOf('/');
+    if (slash <= 0) continue;
+    const name = doc.filename.slice(0, slash);
+    byName.set(name, [...(byName.get(name) ?? []), doc.id]);
+  }
+  return [...byName.entries()]
+    .map(([name, ids]) => ({ name, ids }))
+    .sort((a, b) => a.name.localeCompare(b.name));
+}
+
+/**
+ * Which picker button is lit: 'all' when every document is ticked, the course's name when
+ * exactly that course's documents are ticked, or null for any other mix of ticks.
+ */
+export function activeCourse(
+  selectedIds: readonly string[],
+  documentIds: readonly string[],
+  courses: readonly Course[],
+): string | null {
+  const selected = documentIds.filter((id) => selectedIds.includes(id));
+  if (documentIds.length > 0 && selected.length === documentIds.length) return 'all';
+  const match = courses.find(
+    (c) => c.ids.length === selected.length && c.ids.every((id) => selected.includes(id)),
+  );
+  return match ? match.name : null;
+}

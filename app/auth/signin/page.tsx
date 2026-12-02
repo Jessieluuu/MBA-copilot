@@ -39,16 +39,16 @@ export default function SignInPage() {
   };
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-slate-50 p-4">
-      <div className="bg-white rounded-2xl shadow-lg p-8 w-full max-w-md">
+    <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-navy-800 via-navy-700 to-columbia-700 p-4">
+      <div className="bg-white rounded-2xl shadow-xl p-8 w-full max-w-md border-t-4 border-columbia-300">
         <div className="flex justify-center mb-6">
-          <div className="w-16 h-16 bg-columbia-100 rounded-full flex items-center justify-center">
-            <Lock className="w-8 h-8 text-columbia-600" />
+          <div className="w-16 h-16 bg-navy-800 rounded-2xl flex items-center justify-center">
+            <Lock className="w-8 h-8 text-columbia-200" />
           </div>
         </div>
 
-        <h1 className="text-2xl font-semibold text-center text-slate-800 mb-2">
-          Welcome to MBA Copilot
+        <h1 className="text-2xl font-semibold text-center text-navy-800 mb-2">
+          CBS Study Copilot
         </h1>
         <p className="text-slate-500 text-center mb-6">
           Sign in to continue
@@ -82,7 +82,7 @@ export default function SignInPage() {
             <button
               type="submit"
               disabled={isLoading}
-              className="w-full py-3 bg-columbia-600 text-white rounded-lg hover:bg-columbia-700 transition-colors font-medium disabled:opacity-50 disabled:cursor-not-allowed"
+              className="w-full py-3 bg-navy-700 text-white rounded-lg hover:bg-navy-800 transition-colors font-medium disabled:opacity-50 disabled:cursor-not-allowed"
             >
               {isLoading ? 'Signing in...' : 'Sign In'}
             </button>

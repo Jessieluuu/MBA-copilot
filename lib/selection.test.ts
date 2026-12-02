@@ -45,3 +45,29 @@ test('a reload ticks every document except the ones the student unticked', () =>
 test('only current documents are remembered as unticked', () => {
   assert.deepEqual(deselectedOf(['a', 'b', 'c'], ['a', 'stale']), ['b', 'c']);
 });
+
+import { activeCourse, coursesOf } from './selection.ts';
+
+const docs = [
+  { id: '1', filename: 'Marketing/week1.pdf' },
+  { id: '2', filename: 'Marketing/cases/nike.pdf' },
+  { id: '3', filename: 'Finance/notes.docx' },
+  { id: '4', filename: 'loose.txt' },
+];
+
+test('courses are the top-level folders, subfolders included, loose files left out', () => {
+  assert.deepEqual(coursesOf(docs), [
+    { name: 'Finance', ids: ['3'] },
+    { name: 'Marketing', ids: ['1', '2'] },
+  ]);
+});
+
+test('the picker lights All, one course, or nothing for a mix', () => {
+  const courses = coursesOf(docs);
+  const all = docs.map((d) => d.id);
+  assert.equal(activeCourse(all, all, courses), 'all');
+  assert.equal(activeCourse(['1', '2'], all, courses), 'Marketing');
+  assert.equal(activeCourse(['3'], all, courses), 'Finance');
+  assert.equal(activeCourse(['1', '3'], all, courses), null);
+  assert.equal(activeCourse([], all, courses), null);
+});
