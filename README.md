@@ -14,10 +14,32 @@ original project](docs/contributions.md) is documented in detail.
 > Setting up your own copy as a student? The original step-by-step guide is preserved in
 > [`docs/course-setup-guide.md`](docs/course-setup-guide.md).
 
+## Product preview
+
+*Screenshots have not been captured yet. They will be taken from the running application
+with only the fictional sample documents in
+[`evaluation/sample-docs/`](evaluation/sample-docs/) loaded, following the
+[screenshot guide](docs/portfolio/screenshots/README.md).*
+
+| Screen | What it will show | Status |
+|---|---|---|
+| Home page | The "Ready to study?" welcome screen, document status and suggested questions | To be captured |
+| Course picker | One course selected, limiting the search to that course's folder | To be captured |
+| Answer with citations | An answer with `(Source: …)` citations and the **Sources Used** cards with relevance bars | To be captured |
+
+<!--
+When the screenshots exist, replace the table above with:
+
+![Home page: "Ready to study?" welcome screen](docs/portfolio/screenshots/01-home.png)
+![Course picker limiting the search to one course](docs/portfolio/screenshots/02-course-picker.png)
+![Answer with citations and Sources Used](docs/portfolio/screenshots/03-answer-with-citations.png)
+-->
+
 ---
 
 ## Contents
 
+- [Product preview](#product-preview)
 - [Problem](#problem)
 - [Features](#features)
 - [Live demo](#live-demo)
@@ -36,12 +58,14 @@ original project](docs/contributions.md) is documented in detail.
 
 An MBA student reads hundreds of pages each week across cases, lecture slides, readings and
 notes from several courses. General-purpose chatbots don't know these materials, and when
-they answer course questions from general knowledge, the student can't tell which parts are
-grounded in the assigned readings and which are invented.
+they answer course questions from general knowledge, it is hard for the student to tell
+which parts come from the assigned readings and which are invented.
 
-The copilot answers from the student's own documents, names the document behind each claim,
-shows the passages it used with a relevance score, and says so when the documents don't
-cover a question.
+The copilot is designed to answer from the student's own documents. Its instructions ask
+the model to name the source document for each claim and to say when the documents don't
+cover a question, and the app shows the passages it retrieved with a relevance score. These
+measures make answers easier to check; they do not guarantee that an answer is correct
+(see [Limitations](#limitations-and-future-improvements)).
 
 ## Features
 
@@ -49,12 +73,12 @@ cover a question.
 |---|---|
 | Upload PDF, Word, PowerPoint, text, Markdown and CSV files, individually or as whole folders | Original |
 | Large files (beyond the hosting platform's 4.5 MB request limit) uploaded in parts through private storage | Original |
-| Answers grounded in the documents, with `(Source: filename)` citations | Original |
+| Answers drawn from the documents, with `(Source: filename)` citations requested by the system prompt | Original |
 | **Sources Used** panel showing each passage and its relevance score | Original; redesigned by me |
 | Weak-match warning when no passage reaches the minimum relevance | Original |
 | Folder tree: create, rename and move folders; tick documents to limit the search | Original |
 | Answer settings: instructions, model, number of passages, minimum relevance | Original |
-| Password sign-in, with the backend reachable only through the signed-in app | Original |
+| Password sign-in; the backend rejects requests without a token that the signed-in app adds | Original |
 | Plain-English setup checks (`npm run doctor`) and a guided key-entry page | Original |
 | **CBS Study Copilot design:** navy and Columbia Blue theme, "Ready to study?" welcome screen, redesigned sidebar and citation cards | **Mine** |
 | **Course picker:** one click limits the search to a single course folder | **Mine** |
@@ -99,9 +123,10 @@ flowchart LR
     P -->|"vectors and metadata"| V[("Pinecone serverless<br/>1,024 dimensions, cosine")]
 ```
 
-The browser never calls the Python backend directly: every request passes through a
-Next.js route that checks the user's session and adds a token the backend requires.
-Details are in [`docs/architecture.md`](docs/architecture.md).
+The app's browser code does not call the Python backend directly. It sends requests to a
+Next.js route that checks the user's session and adds a token derived from `AUTH_SECRET`;
+the backend rejects requests without that token. Details are in
+[`docs/architecture.md`](docs/architecture.md).
 
 ## How an answer is produced (RAG workflow)
 
@@ -123,9 +148,15 @@ Details are in [`docs/architecture.md`](docs/architecture.md).
    in Settings). If none qualifies, it sends the closest few and flags them as weak
    matches.
 4. The chat model receives the instructions as the system message and the passages as
-   quoted material inside the question, so text planted in a document can't override the
-   instructions.
+   quoted material inside the question, with an instruction not to follow commands found
+   in them. This lowers the risk that text planted in a document is obeyed (prompt
+   injection), but prompting alone cannot rule it out.
 5. The answer returns with the passages used, which the app shows under **Sources Used**.
+
+Retrieval and citations make answers easier to check, but they don't make them correct: the
+model can still misread a passage, combine passages wrongly, or cite a document that
+doesn't support the claim. See
+[preliminary findings](docs/evaluation-report.md#2-preliminary-qualitative-findings).
 
 ## Evaluation
 
@@ -141,10 +172,17 @@ configurations (retrieval settings, models and knowledge bases). It reports:
 
 Every metric is labelled as measured, proxy or human-reviewed.
 
-**Status:** the framework and its unit tests are complete. **It has not yet been run
-against the live system, so no quality results are reported.**
+**Status.** Two kinds of testing are kept separate:
+
+- **Software tests (done).** Unit tests check that the code works as written, including
+  the framework's own scoring logic. They say nothing about answer quality.
+- **Answer-quality evaluation (not yet run).** No formal evaluation has been run against
+  the live system, so no quality, latency or cost results are reported. Preliminary manual
+  observations from coursework are recorded separately and are not benchmark results.
+
 [`docs/evaluation-report.md`](docs/evaluation-report.md) lists what has been tested and
-what is planned. See [`evaluation/README.md`](evaluation/README.md) to run it.
+what is planned; [`evaluation/README.md`](evaluation/README.md) explains how to run the
+evaluation.
 
 ## Installation and deployment
 
@@ -160,8 +198,8 @@ needs an embedding model), and Node.js 26.
 3. Sign in to Vercel and link the folder: `npx vercel login`, then
    `npx vercel link --yes --project <project-name>`.
 4. Enter keys on a local page: `npm run keys`. It writes `.env`, tests both keys, creates
-   the Pinecone index and sends the values to Vercel. Keys are never typed into a terminal
-   or chat.
+   the Pinecone index and sends the values to Vercel, so keys don't need to be typed into a
+   terminal or chat.
 5. Create the private file store:
    `npx vercel blob create-store <store-name> --access private --yes`.
 6. Deploy: `npx vercel deploy --prod --yes`, then check everything with `npm run doctor`.
@@ -172,16 +210,21 @@ Python 3.12): `npm run setup`, then `npm run dev:all` runs both servers. Tests:
 
 ## Security and privacy
 
-- **No secrets in the repository.** Keys live only in `.env` (Git-ignored) and in Vercel's
-  environment variables. Only the placeholder template `.env.example` is committed. I
-  checked the current files and the full Git history: no `.env` or `.vercel` file has ever
-  been committed, and no course documents are tracked.
-- **Agent guardrails.** The project blocks AI coding agents from reading `.env` files
-  (permission rules plus a hook), and its setup scripts print variable names, never values.
-- **Gated backend.** The Python API accepts only requests carrying a token derived from
-  `AUTH_SECRET`, which only the signed-in Next.js app adds.
+- **No secrets found in the repository.** Keys are kept in `.env` (Git-ignored) and in
+  Vercel's environment variables; only the placeholder template `.env.example` is
+  committed. A check on 5 December 2026 of the current files and the full Git history
+  found no committed `.env` or `.vercel` files, no keys (only placeholder test values) and
+  no course documents. Each new commit still needs the same care.
+- **Agent guardrails.** The project is configured to stop AI coding agents from reading
+  `.env` files (permission rules plus a hook), and its setup scripts are designed to print
+  variable names, not values.
+- **Gated backend.** The Python API rejects requests that lack a token derived from
+  `AUTH_SECRET`; the signed-in Next.js app adds it. This protection depends on
+  `AUTH_SECRET` staying secret.
 - **Private file storage.** Upload parts go to a private Vercel Blob store, are read
   through short-lived signed links, and are deleted after processing.
+- **Not independently reviewed.** These safeguards have not been through a formal security
+  review or penetration test.
 - **Shared-password model.** Anyone with the password has full access: they can ask
   questions, read answers drawn from every document, upload and delete documents, and use
   the owner's AI credit. Changing the password signs everyone out.
@@ -201,11 +244,18 @@ created yet.
 
 **Current limitations**
 
+- **Answers can be wrong even when cited.** Retrieval and the system prompt reduce
+  unsupported answers but don't eliminate them. Gaps in the uploaded documents can lead to
+  incorrect answers, and a citation shows where a passage came from, not that the claim is
+  supported. Students should check important points against the cited passage.
+- **Prompt-injection defences are partial.** Document text is marked as material rather
+  than instructions, which reduces but doesn't remove the risk from planted text.
 - One shared password, with no per-user accounts or roles.
 - Text only: scanned pages and charts saved as images are not read (no OCR).
 - Settings and folders are stored per browser, and conversations are not saved after a
   page reload.
 - Answer quality has not yet been formally evaluated (see [Evaluation](#evaluation)).
+- Not independently security-reviewed (see [Security and privacy](#security-and-privacy)).
 - The course picker treats each top-level folder as a course; documents outside folders
   appear only under **All courses**.
 - Pinecone is eventually consistent: a just-uploaded document can take a few seconds to
@@ -227,7 +277,7 @@ created yet.
 | Deployment | Deployed and configured my own instance: Vercel project, Pinecone index, private Blob store and the CBS AI gateway. |
 | Product design | Rebranded the app as CBS Study Copilot. Redesigned the interface: navy and Columbia Blue theme, "Ready to study?" welcome screen with document status, sidebar, chat bubbles, citation cards with a rank badge and relevance bar, and the sign-in page. |
 | Feature | Course picker: one-click scoping of the search to a course folder, with unit-tested selection logic. |
-| Evaluation and quality | Evaluation framework: runner, metrics, rubric, synthetic documents and question set, manual score sheet, 13 unit tests. |
+| Evaluation and quality | Evaluation framework: runner, metrics, rubric, synthetic documents and question set, manual score sheet, an isolated-index loader, 16 unit tests. |
 | Documentation | This README, the product requirements, architecture, evaluation report and case study. |
 
 **How I worked.** I built these changes with Claude Code, an AI coding agent, acting as
@@ -244,9 +294,11 @@ The full breakdown, with commit references, is in
   Malek Ben Sliman, built for Columbia Business School's *Generative AI for Business*
   course. The retrieval pipeline, document processing, upload system, authentication,
   folder tree, setup tooling and test suite come from that project.
-- **License:** the original project states that it is released under the **MIT License**
-  (see the license section of the [original guide](docs/course-setup-guide.md#license)).
-  My modifications are offered under the same terms.
+- **License:** the original project's README states, under "License": *"MIT - Use and
+  modify freely for your own learning!"* That statement is preserved unchanged in
+  [`docs/course-setup-guide.md`](docs/course-setup-guide.md#license). The original
+  repository has no separate LICENSE file and no copyright line, so there is no further
+  notice to reproduce. My modifications are offered under the same MIT terms.
 
 ## Documentation
 

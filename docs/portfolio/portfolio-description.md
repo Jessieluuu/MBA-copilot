@@ -3,15 +3,15 @@
 ## One line
 
 An AI study assistant that answers MBA course questions from the student's own
-documents, with citations, plus an evaluation framework for measuring whether its answers
-can be trusted.
+documents, with citations, plus an evaluation framework for measuring the quality of its
+answers.
 
 ## Short description (about 100 words)
 
 **CBS Study Copilot** helps MBA students get answers from their own course materials.
 Students upload cases, slides and readings; the assistant finds the relevant passages,
-answers with a citation for every claim, and says so when the documents don't cover a
-question. I built on an open-source project from Columbia Business School's *Generative
+answers with citations to the source documents, and is instructed to say when the
+documents don't cover a question. I built on an open-source project from Columbia Business School's *Generative
 AI for Business* course. I deployed my own instance, redesigned the interface, and added
 one-click course filtering. I then built an evaluation framework that measures retrieval
 relevance, citation correctness, answer accuracy, latency and cost, separating automated

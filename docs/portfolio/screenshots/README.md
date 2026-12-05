@@ -26,22 +26,26 @@ following the checklist below.
 
 | File name | Screen | What it shows |
 |---|---|---|
-| `01-sign-in.png` | Sign-in page, empty password field | Branding; password protection |
-| `02-welcome.png` | "Ready to study?" welcome screen with documents loaded | Welcome screen, status line, suggested questions |
-| `03-course-picker.png` | A course selected in the course picker; the sidebar shows the folders | One-click course scoping |
-| `04-answer-with-citations.png` | An answer to the NovaFab NPV question with inline `(Source: ...)` citations | Grounded answers |
-| `05-sources-used.png` | **Sources Used** expanded: numbered cards with relevance bars | Evidence transparency |
-| `06-unanswerable.png` | The answer to "Who is the CEO of NovaFab?" | Honest handling of gaps |
-| `07-settings.png` | The Settings panel | Configurable answer behaviour |
-| `08-evaluation-report.png` *(after an evaluation run)* | The comparison table from `report.md` | Evaluation framework |
+| `01-home.png` | "Ready to study?" welcome screen with the sample documents loaded | Customized home page, status line, suggested questions (README preview) |
+| `02-course-picker.png` | A course selected in the course picker; the sidebar shows the course folders | One-click course scoping (README preview) |
+| `03-answer-with-citations.png` | The answer to the NovaFab NPV question, with `(Source: ...)` citations and **Sources Used** expanded | Cited answer and relevance bars (README preview) |
+| `04-unanswerable.png` | The answer to "Who is the CEO of NovaFab?" | Handling of questions the documents don't cover |
+| `05-sign-in.png` | Sign-in page, empty password field | Branding; password protection |
+| `06-settings.png` | The Settings panel | Configurable answer behaviour |
+| `07-evaluation-report.png` *(only after a real evaluation run)* | The comparison table from `report.md` | Evaluation framework |
+
+Capture what the application actually shows. If an answer is wrong or incomplete, don't
+edit the image or retake it until it looks right without saying so; an honest screenshot
+of a limitation can be useful in the case study.
 
 ## Adding them to the README
 
-Save the images in this folder with the names above, then reference them from the main
-README, for example:
+Save the images in this folder with the names above. The main README's **Product
+preview** section already contains the image links for the first three, inside an HTML
+comment: replace the placeholder table with them. For example:
 
 ```markdown
-![Answer with citations](docs/portfolio/screenshots/04-answer-with-citations.png)
+![Answer with citations](docs/portfolio/screenshots/03-answer-with-citations.png)
 ```
 
 Images are committed to the public repository, so check each against the privacy

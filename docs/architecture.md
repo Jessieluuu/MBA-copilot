@@ -133,11 +133,11 @@ sequenceDiagram
 
 | Decision | Reason |
 |---|---|
-| Browser-orchestrated batching for indexing | Keeps every request under Vercel's free-tier limits (4.5 MB body, 300 s duration) |
-| Private Blob with signed links; no Blob credential in Python | Documents are never at a public address, and the Python function needs no storage key |
+| Browser-orchestrated batching for indexing | Designed to keep each request within Vercel's free-tier limits (4.5 MB body, 300 s duration) |
+| Private Blob with signed links; no Blob credential in Python | Upload parts can't be fetched without a short-lived signed link, and the Python function needs no storage key |
 | Delete by ID, listing by ID prefix | Pinecone serverless does not support delete-by-metadata-filter |
 | Move documents by updating metadata by filter | One call per document rewrites its path without re-embedding |
-| Passages quoted inside the user turn, not the system message | Text planted in an uploaded file can't speak with the authority of the instructions |
+| Passages quoted inside the user turn, not the system message | Lowers the chance that text planted in an uploaded file is treated as an instruction; it does not fully prevent prompt injection (Section 8) |
 | Retrieve 20 candidates, then filter by count and relevance | Lets Settings adjust what the model reads without a second search |
 | Embeddings requested one per call, at most 8 concurrent | The CBS gateway blocks batch embedding requests and rate-limits bursts |
 | One shared password, sessions signed with `AUTH_SECRET` | Simple enough for students to share with a study group; changing the password signs everyone out |
@@ -157,4 +157,15 @@ match.
 |---|---|---|
 | CBS Study Copilot design | Frontend presentation (`app/`, `tailwind.config.ts`) | None: styling and copy only |
 | Course picker | Frontend (`app/page.tsx`, `lib/selection.ts`) | None: it sets the same ticked-document list the folder tree sets |
-| Evaluation framework | New, outside the deployed app (`evaluation/`) | None at runtime. It imports the backend module and calls its functions directly, so it evaluates the same code path as `/chat` |
+| Evaluation framework | New, outside the deployed app (`evaluation/`) | None at runtime. It imports the backend module and calls its functions directly, so it evaluates the same code path as `/chat`. Its `ingest` command writes only to a separately named evaluation index and refuses the index the app uses |
+
+## 8. Limits of the safeguards
+
+The design reduces several risks without eliminating them:
+
+| Risk | What the design does | What remains |
+|---|---|---|
+| Unsupported or invented answers | The system prompt asks for citations, a "General knowledge" label and no invented figures; passages below the minimum relevance are flagged as weak matches | The model can still misread or over-generalize from a passage, or answer wrongly when the documents are incomplete. Instructions are followed most of the time, not always. |
+| Incorrect citations | Answers name a source file, and the app shows the passages that were retrieved | A citation shows which document a passage came from, not that it supports the claim; the model can attach a claim to the wrong document. The evaluation checks both automatically (was the cited file retrieved?) and by human review (does it support the claim?). |
+| Prompt injection | Document text is placed in the user turn, marked as material, with an instruction to ignore commands in it; `<excerpts>` tags inside documents are neutralized | Instructions embedded in a document may still influence an answer. Prompting reduces this risk but cannot rule it out. |
+| Unauthorized access | Password sign-in; the backend requires a token derived from `AUTH_SECRET`; private Blob storage | Everyone with the password has full access. Security depends on keeping the password and `AUTH_SECRET` secret. No formal security review or penetration test has been carried out. |

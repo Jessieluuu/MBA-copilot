@@ -7,8 +7,10 @@
 | Status | Live as a private deployment; evaluation planned |
 | Related | [Architecture](architecture.md) · [Evaluation report](evaluation-report.md) · [Contributions](contributions.md) |
 
-Requirements marked **Original** are met by the original MBA Copilot project.
-**Added** marks those I implemented, and **Planned** those not yet built.
+Requirements marked **Original** are implemented in the original MBA Copilot project.
+**Added** marks those I implemented, and **Planned** those not yet built. "Implemented"
+means the feature exists; how well the answer-quality requirements (F3-F5) are met in
+practice has not yet been formally measured.
 
 ## 1. Problem
 
@@ -52,7 +54,7 @@ unattributed or invented figure is worse than no answer.
 | F5 | Say clearly when the documents don't answer a question; flag weak matches | Original |
 | F6 | Organize documents in folders; limit the search to ticked documents | Original |
 | F7 | Let the user adjust answer instructions, model, passage count and minimum relevance | Original |
-| F8 | Protect the deployment with a password; never expose the backend directly | Original |
+| F8 | Protect the deployment with a password; require a token for every backend request | Original |
 | F9 | Limit the search to one course in a single click | **Added** (course picker) |
 | F10 | A branded, welcoming interface: product name, colour system, welcome screen, readable citations | **Added** (CBS Study Copilot design) |
 | F11 | Measure answer accuracy, retrieval relevance, citation correctness, latency and cost, and compare configurations | **Added** (evaluation framework); first run **Planned** |
@@ -64,8 +66,8 @@ unattributed or invented figure is worse than no answer.
 
 | Area | Requirement |
 |---|---|
-| Privacy | Keys never committed or shown in chat or logs; documents stored only in the owner's own Pinecone index and private Blob store; course data excluded from the public repository |
-| Security | Backend reachable only through the signed-in app; no tracebacks returned to users; document text treated as material, never as instructions |
+| Privacy | Keys must not be committed or shown in chat or logs; documents are stored in the owner's own Pinecone index and private Blob store; course data is kept out of the public repository |
+| Security | Backend requests require a token that only the signed-in app adds; errors return generic messages, not tracebacks; document text is presented to the model as material, with an instruction not to follow commands in it (a mitigation for prompt injection, not a guarantee) |
 | Cost | Runs on free tiers of Vercel, Pinecone and Blob storage; AI usage is the only variable cost, and the original project's guide estimates it at $1-5 per semester |
 | Reliability | Every request stays within Vercel's free-tier limits (4.5 MB body, 300 s duration) through batching |
 | Usability | Setup by a non-technical student directing an AI agent; plain-English health checks |
@@ -95,7 +97,8 @@ first baseline run**; no baseline exists yet, so none is stated here.
 
 | Risk | Mitigation |
 |---|---|
-| The model states something the documents don't support | The system prompt requires citations and a "General knowledge" label; the evaluation measures groundedness |
+| The model states something the documents don't support, or cites a document that doesn't support the claim | The system prompt asks for citations and a "General knowledge" label, which reduces but does not eliminate this; the evaluation measures groundedness and citation support; users are encouraged to check the cited passage |
+| Gaps in the uploaded documents lead to wrong answers | Weak-match warnings; questions the documents don't answer are part of the test set; students are encouraged to upload the authoritative source for a topic |
 | The shared password gives every holder full access to documents and AI credit | The password is shared only with trusted classmates; changing it signs everyone out |
 | Course materials or university credentials exposed through a public demo | A separate demo deployment with synthetic documents and a personal key (F12) |
 | Customizations conflict with course updates | Changes kept small and isolated; the original guide preserved separately |

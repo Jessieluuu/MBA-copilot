@@ -149,3 +149,28 @@ def test_load_dataset_rejects_duplicate_ids(tmp_path: Path):
         assert "duplicate" in str(exc)
     else:
         raise AssertionError("expected ConfigError")
+
+
+def test_loading_documents_is_refused_into_the_apps_own_index():
+    """Sample documents may only be loaded into a separate, named evaluation index."""
+    assert run_eval.isolation_problem(None, "mba-copilot") is not None
+    assert run_eval.isolation_problem("  ", "mba-copilot") is not None
+    assert run_eval.isolation_problem("MBA-Copilot", "mba-copilot") is not None
+    assert run_eval.isolation_problem("mba-copilot-eval", "mba-copilot") is None
+
+
+def test_sample_document_ids_are_stable_per_file():
+    """Loading the same file again reuses its ID, so the earlier copy is replaced."""
+    from pathlib import Path
+
+    assert run_eval.sample_document_id(Path("Harbor Coffee_Pricing.md")) == (
+        "eval_harbor-coffee-pricing"
+    )
+    assert run_eval.sample_document_id(Path("x/notes.pdf")) == "eval_notes"
+
+
+def test_example_configs_search_an_isolated_index():
+    """The shipped configs never point at the app's default index name."""
+    for path in (run_eval.REPO_ROOT / "evaluation" / "configs").glob("*.json"):
+        cfg = run_eval.load_config(path)
+        assert run_eval.isolation_problem(cfg["pinecone_index"], "mba-copilot") is None

@@ -22,7 +22,8 @@ where noted in the next section:
 - **Retrieval-augmented answering:** token-based chunking (800 tokens with 150 overlap),
   embeddings with `text-embedding-3-large` at 1,024 dimensions, Pinecone retrieval,
   passage selection by count and minimum relevance, weak-match flagging, and a system
-  prompt that requires citations and resists instructions planted in documents.
+  prompt that asks for citations and tells the model not to follow instructions found in
+  documents.
 - **Document processing:** PDF, Word, PowerPoint, text, Markdown and CSV parsing.
 - **Uploads:** folder uploads, chunked uploads of large files through a private Vercel Blob
   store, and indexing driven from the browser in batches so every request stays within
@@ -30,10 +31,10 @@ where noted in the next section:
 - **Document management:** the folder tree (create, rename, move, delete), tick-to-search
   selection remembered per browser, deletion by ID (Pinecone serverless can't delete by
   metadata filter).
-- **Security:** password sign-in with NextAuth, a backend reachable only through the
-  signed-in app via a token derived from `AUTH_SECRET`, private Blob storage, error
-  messages that never expose tracebacks, and guardrails that stop AI agents from reading
-  key files.
+- **Security:** password sign-in with NextAuth, a backend that rejects requests without a
+  token derived from `AUTH_SECRET` (which the signed-in app adds), private Blob storage,
+  error handling that returns generic messages instead of tracebacks, and guardrails
+  configured to stop AI agents from reading key files.
 - **Settings:** per-browser answer instructions, model, passage count and minimum relevance.
 - **Setup and operations:** the local key-entry page (`npm run keys`), the plain-English
   health check (`npm run doctor`), the agent-led setup skill, and cross-platform scripts.
@@ -83,7 +84,9 @@ behaviour itself is unchanged.
 - A scoring rubric with four 0-2 human-review scales (`evaluation/rubric.md`).
 - Three fictional business documents and a 10-question synthetic test set, safe to publish.
 - A manual score sheet for testing on the live site.
-- 13 unit tests (`tests/test_eval_metrics.py`), plus Git-ignore rules that keep
+- An `ingest` command that loads the sample documents into a separate evaluation index
+  and refuses to write to the index the app uses.
+- 16 unit tests (`tests/test_eval_metrics.py`), plus Git-ignore rules that keep
   course-specific question sets and run results out of the public repository.
 
 ### 5. Documentation

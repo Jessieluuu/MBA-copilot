@@ -1,5 +1,5 @@
 {
-  "_comment": "The app's default settings (app/types.ts), on the synthetic sample dataset. Prices are null on purpose: copy current prices from your provider's pricing page to estimate cost.",
+  "_comment": "The app's default settings (app/types.ts), on the synthetic sample dataset. Prices are null on purpose: copy current prices from your provider's pricing page to estimate cost. Searches the isolated evaluation index mba-copilot-eval (see evaluation/README.md); set pinecone_index to null to search the index your app uses instead.",
   "name": "baseline",
   "description": "App defaults: gpt-4o-mini, 8 passages, 30% minimum relevance, 20 candidates.",
   "dataset": "evaluation/datasets/sample-synthetic.jsonl",
@@ -7,7 +7,7 @@
   "top_k": 8,
   "min_score": 0.3,
   "retrieval_top_k": 20,
-  "pinecone_index": null,
+  "pinecone_index": "mba-copilot-eval",
   "system_prompt_file": null,
   "prices": {
     "chat_input_per_million": null,

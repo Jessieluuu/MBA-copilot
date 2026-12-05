@@ -21,12 +21,12 @@ sample folder ticked.
 
 | Time | Screen | Voice-over |
 |---|---|---|
-| 0:00-0:10 | Welcome screen: "Ready to study?" | "MBA students juggle dozens of cases, slides and readings. General chatbots don't know those materials, and they can't tell you where an answer came from. This is CBS Study Copilot." |
+| 0:00-0:10 | Welcome screen: "Ready to study?" | "MBA students juggle dozens of cases, slides and readings. General chatbots don't know those materials, and they don't show where an answer came from. This is CBS Study Copilot." |
 | 0:10-0:22 | Sidebar: the course folders; hover over the upload area | "I upload my course documents, a whole folder at a time. The copilot splits them into passages and indexes them by meaning, not just keywords." |
 | 0:22-0:30 | Click **Finance** in the course picker; the header changes to the selected documents | "One click limits the search to a single course, so a finance question isn't answered from marketing slides." |
-| 0:30-0:48 | Type "What is the NPV of the NovaFab machine, and should NovaFab buy it?"; the answer appears | "Every claim names its source document. Here it works through the NPV from the course notes and gives a recommendation." |
+| 0:30-0:48 | Type "What is the NPV of the NovaFab machine, and should NovaFab buy it?"; the answer appears | "The answer cites the documents it draws on. Here it works through the NPV from the course notes and gives a recommendation." |
 | 0:48-0:58 | Expand **Sources Used**: numbered cards with relevance bars | "I can check exactly which passages it used, and how closely each one matched the question." |
-| 0:58-1:10 | Click **All courses**; ask "Who is the CEO of NovaFab?" | "And when my documents don't cover something, it says so, instead of inventing an answer." |
+| 0:58-1:10 | Click **All courses**; ask "Who is the CEO of NovaFab?" | "And when my documents don't cover something, it's designed to say so rather than guess. Citations make answers checkable, not automatically correct, which is why I built an evaluation framework." |
 | 1:10-1:25 | Cut to `docs/evaluation-report.md` or the rubric in the repository | "I built on an open-source course project: I redesigned the interface, added the course picker, and built an evaluation framework that measures retrieval relevance, citation correctness, answer accuracy, latency and cost, so changes are driven by evidence." |
 
 **Approximate length:** 75-85 seconds at a natural speaking pace.

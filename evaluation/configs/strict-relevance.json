@@ -1,5 +1,5 @@
 {
-  "_comment": "An example variant to compare against baseline: fewer passages and a higher relevance bar. Change one setting at a time so a difference can be attributed to it.",
+  "_comment": "An example variant to compare against baseline. It changes two related settings together (fewer passages, higher relevance bar), so a difference shows the combined effect; to attribute it to one setting, add a variant that changes only that setting. Searches the isolated evaluation index mba-copilot-eval (see evaluation/README.md); set pinecone_index to null to search the index your app uses instead.",
   "name": "strict-relevance",
   "description": "Fewer, more relevant passages: 4 passages, 45% minimum relevance.",
   "dataset": "evaluation/datasets/sample-synthetic.jsonl",
@@ -7,7 +7,7 @@
   "top_k": 4,
   "min_score": 0.45,
   "retrieval_top_k": 20,
-  "pinecone_index": null,
+  "pinecone_index": "mba-copilot-eval",
   "system_prompt_file": null,
   "prices": {
     "chat_input_per_million": null,

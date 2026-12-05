@@ -2,13 +2,16 @@
 
 Run from the repository root:
 
-    python -m evaluation.run_eval validate --config evaluation/configs/baseline.json
+    uv run python -m evaluation.run_eval validate --config evaluation/configs/baseline.json
+    uv run --env-file .env python -m evaluation.run_eval ingest --config evaluation/configs/baseline.json
     uv run --env-file .env python -m evaluation.run_eval run --config evaluation/configs/baseline.json
-    python -m evaluation.run_eval report evaluation/results/<run> [<run> ...]
+    uv run python -m evaluation.run_eval report evaluation/results/<run> [<run> ...]
 
-``validate`` and ``report`` work offline and cost nothing. ``run`` sends every question in
-the dataset to the AI provider and Pinecone with the keys in .env, which uses API credit; it
-asks for confirmation first unless ``--yes`` is given. Results go to evaluation/results/,
+``validate`` and ``report`` work offline and cost nothing. ``ingest`` loads the synthetic
+sample documents into a separate evaluation index (never the app's own index). ``run``
+sends every question in the dataset to the AI provider and Pinecone with the keys in .env.
+``ingest`` and ``run`` use API credit and ask for confirmation first unless ``--yes`` is
+given. Results go to evaluation/results/,
 which Git ignores, because answers quote the documents they were drawn from.
 
 ``run`` calls the same backend functions as the app's /chat endpoint (generate_embedding,
@@ -20,6 +23,7 @@ history.
 from __future__ import annotations
 
 import argparse
+import asyncio
 import copy
 import csv
 import json
@@ -335,24 +339,30 @@ def _reported(calls: list[dict[str, Any]], key: str) -> int | None:
     return int(sum(v for v in values if v is not None))
 
 
-def _load_backend(cfg: dict[str, Any]) -> Any:
-    """Import the app's backend and apply the config's retrieval and index settings."""
+def _load_backend(cfg: dict[str, Any]) -> tuple[Any, str | None]:
+    """Import the app's backend and apply the config's retrieval and index settings.
+
+    Returns:
+        The backend module, and the name of the index the app itself uses
+        (``PINECONE_INDEX`` from .env), read before the config's index replaces it.
+    """
     try:
         from serverless.backend import index as backend
     except ImportError as exc:
         raise SystemExit(
             "The backend's packages aren't available. Run this with uv from the repository"
-            " root: uv run --env-file .env python -m evaluation.run_eval run --config ..."
+            " root: uv run --env-file .env python -m evaluation.run_eval <command> ..."
         ) from exc
     if not backend.config.OPENAI_API_KEY or not backend.config.PINECONE_API_KEY:
         raise SystemExit(
             "OPENAI_API_KEY or PINECONE_API_KEY is not set. Run with --env-file .env;"
             " `npm run doctor` checks the keys without showing them."
         )
+    live_index = backend.config.PINECONE_INDEX
     backend.config.RETRIEVAL_TOP_K = cfg["retrieval_top_k"]
     if cfg["pinecone_index"]:
         backend.config.PINECONE_INDEX = cfg["pinecone_index"]
-    return backend
+    return backend, live_index
 
 
 def evaluate_one(
@@ -498,7 +508,9 @@ def cmd_run(args: argparse.Namespace) -> int:
         print("Cancelled: nothing was sent.")
         return 1
 
-    backend = _load_backend(cfg)
+    backend, live_index = _load_backend(cfg)
+    if not cfg["pinecone_index"]:
+        print(f'note: searching "{live_index}", the index your app uses (read-only).')
     prompt_file = cfg["system_prompt_file"]
     system_prompt = _resolve(prompt_file).read_text(encoding="utf-8") if prompt_file else None
     started = datetime.now(UTC)
@@ -528,6 +540,108 @@ def cmd_run(args: argparse.Namespace) -> int:
     write_run(out_dir, run_info, results)
     print(f"Saved to {out_dir.relative_to(REPO_ROOT)}")
     print("Next: score review.csv by hand (see evaluation/rubric.md), then run `report`.")
+    return 0
+
+
+# =============================================================================
+# Loading sample documents into an isolated evaluation index
+# =============================================================================
+
+SAMPLE_DOCS_DIR = REPO_ROOT / "evaluation" / "sample-docs"
+SAMPLE_FOLDER = "Sample"
+INGEST_SUFFIXES = (".pdf", ".docx", ".pptx", ".txt", ".md", ".csv")
+
+
+def isolation_problem(target: str | None, live: str | None) -> str | None:
+    """Why loading documents into ``target`` is refused, or None when it is allowed.
+
+    Loading writes to an index, so it must go to a dedicated evaluation index, never to
+    the index the app uses (``live``, from PINECONE_INDEX in .env).
+    """
+    if not target or not target.strip():
+        return (
+            'Set "pinecone_index" in the config to a dedicated evaluation index'
+            " (for example mba-copilot-eval)."
+        )
+    if live and target.strip().lower() == live.strip().lower():
+        return (
+            f'"{target}" is the index your app uses (PINECONE_INDEX in .env). Use a separate'
+            " evaluation index, so sample documents never mix with your own."
+        )
+    return None
+
+
+def sample_document_id(path: Path) -> str:
+    """A stable document ID per file, so loading again replaces the earlier copy."""
+    slug = re.sub(r"[^a-z0-9]+", "-", path.stem.lower()).strip("-")
+    return f"eval_{slug or 'document'}"
+
+
+def _check_index(backend: Any, name: str) -> None:
+    """Stop unless the index exists and has the dimension the app's embeddings need."""
+    from pinecone import Pinecone
+
+    try:
+        described = Pinecone(api_key=backend.config.PINECONE_API_KEY).indexes.describe(name)
+    except Exception as exc:
+        raise SystemExit(
+            f'Can\'t open the Pinecone index "{name}" ({type(exc).__name__}). Create it first:'
+            ' see "Isolated knowledge base" in evaluation/README.md.'
+        ) from exc
+    if described.dimension != backend.config.EMBEDDING_DIMENSIONS:
+        raise SystemExit(
+            f'The index "{name}" has dimension {described.dimension}; the app needs'
+            f" {backend.config.EMBEDDING_DIMENSIONS}."
+        )
+
+
+async def _ingest_files(backend: Any, files: list[Path]) -> int:
+    """Parse, embed and store each file with the backend's own upload functions."""
+    uploaded_at = datetime.now(UTC).isoformat()
+    total = 0
+    for path in files:
+        document_id = sample_document_id(path)
+        filename = f"{SAMPLE_FOLDER}/{path.name}"
+        chunks = backend.extract_structured_chunks(backend._FileObj(path.read_bytes(), path.name))
+        backend.delete_document(document_id)
+        stored = await backend._embed_and_store(
+            document_id, filename, uploaded_at, len(chunks), chunks
+        )
+        print(f"  {filename}: {stored} passages")
+        total += stored
+    return total
+
+
+def cmd_ingest(args: argparse.Namespace) -> int:
+    """Load documents (by default the synthetic samples) into the config's own index."""
+    cfg = load_config(Path(args.config))
+    early = isolation_problem(cfg["pinecone_index"], None)
+    if early:
+        raise ConfigError(early)
+    docs_dir = Path(args.docs) if args.docs else SAMPLE_DOCS_DIR
+    files = (
+        sorted(p for p in docs_dir.iterdir() if p.suffix.lower() in INGEST_SUFFIXES)
+        if docs_dir.is_dir()
+        else []
+    )
+    if not files:
+        raise ConfigError(f"No documents to load in {docs_dir}.")
+
+    backend, live_index = _load_backend(cfg)
+    problem = isolation_problem(cfg["pinecone_index"], live_index)
+    if problem:
+        raise ConfigError(problem)
+    _check_index(backend, cfg["pinecone_index"])
+    print(
+        f'This loads {len(files)} documents from {docs_dir.name}/ into the Pinecone index'
+        f' "{cfg["pinecone_index"]}", replacing any earlier copy of them there. Each passage'
+        " is embedded by your AI provider, which uses a little API credit."
+    )
+    if not args.yes and input("Continue? [y/N] ").strip().lower() not in ("y", "yes"):
+        print("Cancelled: nothing was sent.")
+        return 1
+    total = asyncio.run(_ingest_files(backend, files))
+    print(f"Loaded {total} passages. New passages can take a few seconds to become searchable.")
     return 0
 
 
@@ -693,6 +807,13 @@ def main(argv: list[str] | None = None) -> int:
     validate = sub.add_parser("validate", help="check a config and dataset (offline)")
     validate.add_argument("--config", required=True)
     validate.set_defaults(func=cmd_validate)
+    ingest = sub.add_parser(
+        "ingest", help="load sample documents into an isolated evaluation index (uses API credit)"
+    )
+    ingest.add_argument("--config", required=True)
+    ingest.add_argument("--docs", help="folder of documents (default: evaluation/sample-docs)")
+    ingest.add_argument("--yes", action="store_true", help="skip the confirmation prompt")
+    ingest.set_defaults(func=cmd_ingest)
     run = sub.add_parser("run", help="ask every question (uses API credit)")
     run.add_argument("--config", required=True)
     run.add_argument("--limit", type=int, help="ask only the first N questions")
