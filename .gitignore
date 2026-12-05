@@ -38,3 +38,8 @@ npm-debug.log*
 
 # Claude Code worktrees
 .claude/worktrees/
+
+# Evaluation: run results quote the documents searched, and course-specific question sets
+# stay private. Only the synthetic sample set in evaluation/datasets/ is public.
+evaluation/results/
+evaluation/private/
