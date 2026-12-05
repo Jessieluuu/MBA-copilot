@@ -633,7 +633,7 @@ def cmd_ingest(args: argparse.Namespace) -> int:
         raise ConfigError(problem)
     _check_index(backend, cfg["pinecone_index"])
     print(
-        f'This loads {len(files)} documents from {docs_dir.name}/ into the Pinecone index'
+        f"This loads {len(files)} documents from {docs_dir.name}/ into the Pinecone index"
         f' "{cfg["pinecone_index"]}", replacing any earlier copy of them there. Each passage'
         " is embedded by your AI provider, which uses a little API credit."
     )

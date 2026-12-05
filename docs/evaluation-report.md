@@ -27,14 +27,13 @@ quality.**
 | 2026-12-02 | Lint (`npm run lint`) | Whole frontend after the redesign and course picker | Passed, no findings | Command output |
 | 2026-12-02 | Production build (`npm run build`) | Whole frontend after the redesign and course picker | Built successfully | Command output |
 | 2026-12-02 | JavaScript unit tests (`npm run test:js`) | 137 tests, including 2 new tests for the course picker's selection logic | 137 passed, 0 failed | Command output |
-| 2026-12-05 | Evaluation framework unit tests (`tests/test_eval_metrics.py`) | 16 tests of the framework's own code: citation parsing, retrieval and citation metrics, key-point coverage, abstention, cost estimation, aggregation, config and dataset validation, and the guard that keeps `ingest` away from the app's index | 16 passed, 0 failed (run directly with Python 3.12; not yet run under pytest) | Command output |
+| 2026-12-05 | Evaluation framework unit tests (`tests/test_eval_metrics.py`) | 16 tests of the framework's own code: citation parsing, retrieval and citation metrics, key-point coverage, abstention, cost estimation, aggregation, config and dataset validation, and the guard that keeps `ingest` away from the app's index | 16 passed, 0 failed | Command output |
 | 2026-12-05 | Evaluation runner, offline checks | Config validation; scoring and report generation with a stand-in backend (no API calls); `run` and `ingest` stop without contacting any service when cancelled, when no separate index is set, or when the backend's packages are missing | Worked as designed | Command output; the stand-in data was discarded |
+| 2026-12-05 | Full test suite (`npm test`) | 112 Python tests (the original backend suite plus the 16 evaluation tests) under pytest, and 137 JavaScript tests | 249 passed, 0 failed. 6 warnings, all from existing dependencies or backend setup, none from the evaluation code | Command output |
+| 2026-12-05 | Python lint, format and type checks (`ruff check`, `ruff format --check`, `ty check`) | All Python code, including `evaluation/` | Passed after one quote-style formatting fix in `evaluation/run_eval.py` | Command output |
 
 ### Not yet verified
 
-- **The original Python test suite** (pytest, about 64 tests) and the Python lint and type
-  checks (Ruff, ty) have not been run in my environment, because they need `uv`, which is
-  not installed. The new evaluation code has therefore not yet been checked by Ruff or ty.
 - **`ingest` and `run` against live services** have not been executed.
 - **An end-to-end answer on the live site** (sign in, upload, ask, see sources) has not
   been recorded as a formal test.
@@ -64,7 +63,7 @@ Pinecone index. **Each needs the owner's approval before it is run.** The comman
 
 | Phase | What | Needs | Status |
 |---|---|---|---|
-| 1. Static checks | Install `uv`; run `npm test` (pytest + Node), `ruff check`, `ruff format --check`, `ty check` | Approval to install `uv` | Not started |
+| 1. Static checks | Run `npm test` (pytest + Node), `ruff check`, `ruff format --check`, `ty check` | `uv` and `npm run setup` | **Done** 2026-12-05 (Section 1) |
 | 2. Manual functional tests | The test cases in Section 5, on the live site | The deployed site | Not started |
 | 3. Isolated knowledge base | Create the index `mba-copilot-eval` (1,024 dimensions, cosine) in Pinecone; load the synthetic documents with `ingest` | Approval to create the index and use API credit | Not started |
 | 4. Smoke test | `run --limit 3` with `configs/baseline.json`: confirms the pipeline end to end on three questions | Phase 3; approval for API usage | Not started |
